@@ -1,0 +1,165 @@
+// Reference PostgreSQL Prisma Schema for production deployment.
+// To use PostgreSQL: copy this file over schema.prisma (or pass --schema),
+// set DATABASE_URL="postgresql://user:pass@localhost:5432/schemesathi?schema=public" in .env,
+// and run `npm run db:push && npm run db:seed`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String              @id @default(cuid())
+  email             String              @unique
+  passwordHash      String
+  name              String
+  role              String              @default("USER")
+  preferredLanguage String              @default("en")
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  profile           UserProfile?
+  savedSchemes      SavedScheme[]
+  recentlyViewed    RecentlyViewed[]
+  documentChecklist DocumentChecklist[]
+  chatHistory       ChatHistory[]
+
+  @@index([email])
+}
+
+model UserProfile {
+  id                   String    @id @default(cuid())
+  userId               String    @unique
+  fullName             String?
+  dateOfBirth          String?
+  age                  Int?
+  gender               String?
+  state                String?
+  district             String?
+  annualIncome         Int?
+  occupation           String?
+  educationLevel       String?
+  socialCategory       String?
+  disabilityStatus     String    @default("none")
+  disabilityPercentage Int?
+  maritalStatus        String?
+  updatedAt            DateTime  @updatedAt
+
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Scheme {
+  id                         String               @id @default(cuid())
+  code                       String               @unique
+  slug                       String               @unique
+  category                   String
+  level                      String               @default("CENTRAL")
+  stateName                  String?
+  beneficiaryTypesJson       String               @default("[]")
+  titleJson                  String
+  shortDescriptionJson       String
+  detailedDescriptionJson    String
+  benefitSummaryJson         String
+  administeringAuthorityJson String
+  ruleSummaryJson            String
+  requiredDocumentsJson      String
+  applicationProcedureJson   String
+  importantConditionsJson    String
+  officialSourceName         String
+  officialSourceUrl          String
+  officialApplyUrl           String
+  contactInfoJson            String               @default("{}")
+  lastVerifiedAt             String
+  verificationStatus         String               @default("sample_unverified")
+  isPublished                Boolean              @default(true)
+  createdAt                  DateTime             @default(now())
+  updatedAt                  DateTime             @updatedAt
+
+  eligibilityCriteria        EligibilityCriteria?
+  savedBy                    SavedScheme[]
+  recentlyViewedBy           RecentlyViewed[]
+  checklistEntries           DocumentChecklist[]
+
+  @@index([category])
+  @@index([level])
+  @@index([isPublished])
+}
+
+model EligibilityCriteria {
+  id                           String   @id @default(cuid())
+  schemeId                     String   @unique
+  minAge                       Int?
+  maxAge                       Int?
+  maxAnnualIncome              Int?
+  allowedOccupationsJson       String   @default("[]")
+  preferredGenderJson          String   @default("[]")
+  requiresDisability           Boolean  @default(false)
+  minDisabilityPercentage      Int?
+  eligibleStatesJson           String   @default("[\"ALL\"]")
+  requiredSocialCategoriesJson String   @default("[]")
+  allowedMaritalStatusesJson   String   @default("[]")
+  additionalConditionsJson     String   @default("{\"en\":[],\"hi\":[],\"mr\":[]}")
+
+  scheme                       Scheme   @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+}
+
+model SavedScheme {
+  id        String   @id @default(cuid())
+  userId    String
+  schemeId  String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scheme    Scheme   @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, schemeId])
+  @@index([userId])
+}
+
+model RecentlyViewed {
+  id       String   @id @default(cuid())
+  userId   String
+  schemeId String
+  viewedAt DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scheme   Scheme   @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, schemeId])
+  @@index([userId, viewedAt])
+}
+
+model DocumentChecklist {
+  id         String   @id @default(cuid())
+  userId     String
+  schemeId   String
+  documentId String
+  checked    Boolean  @default(false)
+  updatedAt  DateTime @updatedAt
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scheme     Scheme   @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, schemeId, documentId])
+  @@index([userId, schemeId])
+}
+
+model ChatHistory {
+  id           String   @id @default(cuid())
+  userId       String
+  sessionId    String   @default("default")
+  role         String
+  text         String
+  language     String   @default("en")
+  providerMode String   @default("rule_based")
+  metadataJson String   @default("{}")
+  createdAt    DateTime @default(now())
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
