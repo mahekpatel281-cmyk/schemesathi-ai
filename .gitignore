@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+server/node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Environment files & secrets
+.env
+.env.local
+server/.env
+server/.env.local
+
+# Local SQLite database
+server/prisma/*.db
+server/prisma/*.db-journal
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
